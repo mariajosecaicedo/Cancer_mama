@@ -10,10 +10,11 @@ on:
 permissions:
   contents: read
   id-token: write
+  packages: write
 
 jobs:
   test:
-    name: Test - Validacion modelo ONNX
+    name: Test - Validacion modelo ONNX y FastAPI
     runs-on: ubuntu-latest
 
     steps:
@@ -34,6 +35,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-test.txt
+          pip install -r requirements-api.txt
 
       # 4. Autenticacion con Azure mediante OIDC
       - name: Iniciar sesion en Azure
@@ -65,10 +67,168 @@ jobs:
             --overwrite true
 
       # 6. Ejecutar pruebas automatizadas
-      - name: Ejecutar pruebas del modelo
+      - name: Ejecutar pruebas del modelo y FastAPI
         env:
           MODEL_PATH: models/modelo.onnx
           TEST_DATA_PATH: data/test.parquet
           PREDICTION_THRESHOLD: "0.35"
         run: |
-          python -m pytest tests/test_model.py -v -s
+          python -m pytest tests/test_model.py tests/test_api.py -v -s
+
+        
+
+  
+  build-promote:
+    name: Build / Promote - Docker y Azure
+    needs: test
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+
+    env:
+      RESOURCE_GROUP: rg-mlops-finalncus
+      STORAGE_ACCOUNT: stmlopsfinal2026
+      IMAGE_NAME: ghcr.io/mariajosecaicedo/cancer_mama
+
+    steps:
+      # 1. Descargar el codigo
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      # 2. Autenticarse en Azure
+      - name: Iniciar sesion en Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # 3. Descargar ONNX para construir Docker
+      - name: Descargar modelo ONNX
+        run: |
+          mkdir -p models
+
+          az storage blob download \
+            --account-name "$STORAGE_ACCOUNT" \
+            --container-name mlops-artifacts \
+            --name models/v1/modelo.onnx \
+            --file models/modelo.onnx \
+            --auth-mode login \
+            --overwrite true
+
+      # 4. Validar archivos necesarios
+      - name: Verificar archivos de construccion
+        run: |
+          test -f Dockerfile
+          test -s models/modelo.onnx
+
+      # 5. Preparar Docker
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # 6. Autenticarse en GHCR
+      - name: Iniciar sesion en GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # 7. Construir y publicar imagen
+      - name: Construir y publicar Docker
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ${{ env.IMAGE_NAME }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+
+      # 8. Seleccionar el destino
+      - name: Seleccionar ambiente DEV o PROD
+        id: target
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF_NAME" == "dev" ]]; then
+            echo "app_name=ca-cancer-dev" >> "$GITHUB_OUTPUT"
+            echo "app_env=dev" >> "$GITHUB_OUTPUT"           
+          elif [[ "$GITHUB_REF_NAME" == "prod" ]]; then
+            echo "app_name=ca-cancer-prod" >> "$GITHUB_OUTPUT"
+            echo "app_env=prod" >> "$GITHUB_OUTPUT"            
+          else
+            echo "Rama no autorizada"
+            exit 1
+          fi
+
+      # 9. Comprobar si GHCR ya permite el despliegue
+      - name: Revisar estado de publicacion GHCR
+        env:
+          GHCR_PUBLIC_READY: ${{ vars.GHCR_PUBLIC_READY }}
+        run: |
+          if [[ "$GHCR_PUBLIC_READY" != "true" ]]; then
+            echo "Imagen publicada en GHCR."
+            echo "Despliegue omitido hasta confirmar acceso publico."
+          fi
+
+      # 10. Configurar acceso al registro publico
+      - name: Configurar GHCR en Azure
+        if: ${{ vars.GHCR_PUBLIC_READY == 'true' }}
+        run: |
+          az extension add \
+            --name containerapp \
+            --upgrade \
+            --yes
+
+          az containerapp registry set \
+            --name "${{ steps.target.outputs.app_name }}" \
+            --resource-group "$RESOURCE_GROUP" \
+            --server ghcr.io
+
+      # 11. Obtener Client ID de la identidad de la app
+      - name: Obtener identidad administrada
+        if: ${{ vars.GHCR_PUBLIC_READY == 'true' }}
+        id: identity
+        shell: bash
+        run: |
+          CLIENT_ID=$(az containerapp show \
+            --name "${{ steps.target.outputs.app_name }}" \
+            --resource-group "$RESOURCE_GROUP" \
+            --query "identity.userAssignedIdentities" \
+            --output json \
+            | jq -r 'to_entries[0].value.clientId // empty')
+
+          if [[ -z "$CLIENT_ID" ]]; then
+            echo "No se encontro identidad administrada."
+            exit 1
+          fi
+
+          echo "client_id=$CLIENT_ID" >> "$GITHUB_OUTPUT"
+
+      # 12. Configurar puerto de FastAPI
+      - name: Configurar puerto HTTP
+        if: ${{ vars.GHCR_PUBLIC_READY == 'true' }}
+        run: |
+          az containerapp ingress update \
+            --name "${{ steps.target.outputs.app_name }}" \
+            --resource-group "$RESOURCE_GROUP" \
+            --target-port 8000
+
+      # 13. Desplegar imagen y configurar entorno
+      - name: Desplegar en Azure Container Apps
+        if: ${{ vars.GHCR_PUBLIC_READY == 'true' }}
+        run: |
+          az containerapp update \
+            --name "${{ steps.target.outputs.app_name }}" \
+            --resource-group "$RESOURCE_GROUP" \
+            --image "$IMAGE_NAME:${GITHUB_SHA}" \
+            --set-env-vars \
+              APP_ENV="${{ steps.target.outputs.app_env }}" \
+              PREDICTION_THRESHOLD=0.35 \
+              MODEL_PATH=/app/models/modelo.onnx \
+              AZURE_STORAGE_ACCOUNT="$STORAGE_ACCOUNT" \
+              AZURE_PREDICTIONS_CONTAINER=mlops-predictions \
+              AZURE_CLIENT_ID="${{ steps.identity.outputs.client_id }}"
