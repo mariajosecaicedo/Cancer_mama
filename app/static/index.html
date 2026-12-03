@@ -1,0 +1,118 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Predicción de complicaciones</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem;color:#222}
+h1{font-size:1.4rem}.aviso{background:#fff4e5;border:1px solid #f0c36d;padding:.6rem .8rem;border-radius:6px;font-size:.9rem}
+form{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:.8rem;margin-top:1rem}
+label{display:flex;flex-direction:column;font-size:.85rem;gap:.2rem}
+input,select{padding:.4rem;font-size:1rem;border:1px solid #aaa;border-radius:4px}
+button{grid-column:1/-1;padding:.7rem;font-size:1.05rem;background:#0b5cad;color:#fff;border:0;border-radius:6px;cursor:pointer}
+#res{margin-top:1.2rem;padding:1rem;border-radius:6px;font-size:1.05rem;display:none}
+.alto{background:#fde8e8;border:1px solid #e57373}.bajo{background:#e8f5e9;border:1px solid #81c784}
+</style></head><body>
+<h1>Predicción de complicaciones</h1>
+<p class="aviso">Proyecto académico de despliegue automático. No es una herramienta clínica ni debe usarse para decisiones médicas.</p>
+<form id="f"><label>Edad (años)<input type="number" name="EDAD" min="0" step="1" required></label>
+<label>Sexo<select name="ES_MUJER"><option value="1">Mujer</option><option value="0">Hombre</option></select></label>
+<label>Cesión<select name="CESION"><option value="0">No</option><option value="1">Sí</option></select></label>
+<label>Cáncer de mama familiar<select name="CANCER_MAMA_FAMILIAR"><option value="0">No</option><option value="1">Sí</option></select></label>
+<label>Cáncer otro sitio<select name="CANCER_OTRO_SITIO"><option value="0">No</option><option value="1">Sí</option></select></label>
+<label>Cáncer otro sitio familiar<select name="CANCER_OTRO_SITIO_FAMILIAR"><option value="0">No</option><option value="1">Sí</option></select></label>
+<label>Antecedente cerebral familiar<select name="CEREBRAL_FAMILIAR"><option value="0">No</option><option value="1">Sí</option></select></label>
+<label>Riesgos<input type="number" name="RIESGOS" min="0" step="any" required></label>
+<label>Peso (kg) — opcional<input type="number" name="PESO" min="0" step="any"></label>
+<label>Talla (cm) — opcional<input type="number" name="TALLA" min="0" step="any"></label>
+<label>Tensión sistólica — opcional<input type="number" name="TSISTOLICA" min="0" step="any"></label>
+<label>Tensión diastólica — opcional<input type="number" name="TDIASTOLICA" min="0" step="any"></label>
+<label>Valor mes_1<input type="number" name="mes_1" min="0" step="any" required></label>
+<label>Valor mes_2<input type="number" name="mes_2" min="0" step="any" required></label>
+<label>Valor mes_3<input type="number" name="mes_3" min="0" step="any" required></label>
+<label>Valor mes_4<input type="number" name="mes_4" min="0" step="any" required></label>
+<label>Valor mes_5<input type="number" name="mes_5" min="0" step="any" required></label>
+<label>Valor mes_6<input type="number" name="mes_6" min="0" step="any" required></label>
+<label>IV nivel<input type="number" name="IV_NIVEL" min="0" step="any" required></label>
+<label>Hospitalización no quirúrgica<input type="number" name="HOSPI_NO_QUIRURGICA" min="0" step="any" required></label>
+<label>Urgencias<input type="number" name="URGENCIAS" min="0" step="any" required></label>
+<label>Hospitalización<input type="number" name="HOSPITALIZACION" min="0" step="any" required></label>
+<label>Cita oncológica<input type="number" name="CITA_ONCOLOGICA" min="0" step="any" required></label>
+<label>Biopsias cáncer<input type="number" name="Biopsias_cancer" min="0" step="any" required></label>
+<label>Radioterapias<input type="number" name="radioterapias_cancer" min="0" step="any" required></label>
+<label>Quimioterapias<input type="number" name="quimioterapias__cancer" min="0" step="any" required></label>
+<label>Hormonoterapias<input type="number" name="hormonoterapias__cancer" min="0" step="any" required></label>
+<label>Cuidado paliativo<input type="number" name="cuidado_palitiavo__cancer" min="0" step="any" required></label>
+<label>Inmunoterapias<input type="number" name="inmunoterapias_cancer" min="0" step="any" required></label>
+<label>Citas oncológicas cáncer<input type="number" name="Citas_oncologicas_cancer" min="0" step="any" required></label>
+<label>Psiquiatría<input type="number" name="psiquiatria_cancer" min="0" step="any" required></label>
+<label>Psicología<input type="number" name="psicologia_cancer" min="0" step="any" required></label>
+<label>Nutrición<input type="number" name="nutricion_cancer" min="0" step="any" required></label>
+<button type="button" id="cargar-ejemplo">
+  Cargar paciente de ejemplo
+</button>
+<button type="submit">Predecir</button>
+</form>
+<div id="res"></div>
+<script>
+  
+document.getElementById("cargar-ejemplo").addEventListener("click", () => {
+  const ejemplo = {
+    EDAD: 55,
+    ES_MUJER: 1,
+    CESION: 0,
+    CANCER_MAMA_FAMILIAR: 0,
+    CANCER_OTRO_SITIO: 0,
+    CANCER_OTRO_SITIO_FAMILIAR: 0,
+    CEREBRAL_FAMILIAR: 0,
+    RIESGOS: 0,
+    PESO: 65,
+    TALLA: 156,
+    TSISTOLICA: 120,
+    TDIASTOLICA: 74,
+    mes_1: 500000,
+    mes_2: 0,
+    mes_3: 0,
+    mes_4: 0,
+    mes_5: 0,
+    mes_6: 0,
+    IV_NIVEL: 0,
+    HOSPI_NO_QUIRURGICA: 0,
+    URGENCIAS: 0,
+    HOSPITALIZACION: 0,
+    CITA_ONCOLOGICA: 0,
+    Biopsias_cancer: 0,
+    radioterapias_cancer: 0,
+    quimioterapias__cancer: 0,
+    hormonoterapias__cancer: 0,
+    cuidado_palitiavo__cancer: 0,
+    inmunoterapias_cancer: 0,
+    Citas_oncologicas_cancer: 0,
+    psiquiatria_cancer: 0,
+    psicologia_cancer: 0,
+    nutricion_cancer: 0
+  };
+
+  const formulario = document.getElementById("f");
+
+  for (const [nombre, valor] of Object.entries(ejemplo)) {
+    const campo = formulario.elements.namedItem(nombre);
+    if (campo) {
+      campo.value = valor;
+    }
+  }
+});
+
+document.getElementById("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const body = {};
+  for (const [k, v] of new FormData(e.target)) body[k] = v === "" ? null : Number(v);
+  const box = document.getElementById("res");
+  box.style.display = "block"; box.className = ""; box.textContent = "Calculando...";
+  try {
+    const r = await fetch("/predict", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    const d = await r.json();
+    if (!r.ok) { box.textContent = "Error: " + JSON.stringify(d.detail); return; }
+    box.className = d.prediccion ? "alto" : "bajo";
+    box.innerHTML = "<b>" + d.riesgo + "</b><br>Probabilidad: " + (d.probabilidad_complicacion * 100).toFixed(1) +
+      "%<br>Umbral: " + d.umbral + " &middot; Predicción: " + d.prediccion + " &middot; Ambiente: " + d.ambiente;
+  } catch (err) { box.textContent = "No se pudo conectar con la API."; }
+});
+</script></body></html>

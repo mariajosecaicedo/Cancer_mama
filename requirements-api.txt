@@ -1,0 +1,10 @@
+
+fastapi
+uvicorn[standard]
+numpy
+onnxruntime
+pydantic
+azure-storage-blob
+azure-identity
+httpx
+pytest
