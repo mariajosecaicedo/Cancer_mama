@@ -10,8 +10,7 @@ COPY requirements-api.txt .
 RUN pip install --no-cache-dir -r requirements-api.txt
 
 COPY app/ app/
-# El modelo NO está en el repositorio: el workflow lo descarga del bucket
-# a models/modelo.onnx ANTES de ejecutar docker build.
+
 COPY models/modelo.onnx models/modelo.onnx
 
 RUN useradd -m appuser && chown -R appuser /app
