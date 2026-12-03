@@ -14,11 +14,11 @@ El objetivo del proyecto es automatizar las pruebas, la construcción y el despl
 
 **Pipeline CI/CD**
 
-![Arquitectura CI/CD](docs/images/arquitectura-cicd.png)
+![Arquitectura CI/CD](docs/images/arquitectura-cicd.webp)
 
 **Flujo de predicción**
 
-![Flujo de inferencia](docs/images/flujo-inferencia.png)
+![Flujo de inferencia](docs/images/flujo-inferencia.webp)
 
 La solución utiliza:
 
