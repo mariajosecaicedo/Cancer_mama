@@ -1,0 +1,7 @@
+.git
+.github
+Data
+tests
+*.parquet
+predicciones_*.txt
+__pycache__
