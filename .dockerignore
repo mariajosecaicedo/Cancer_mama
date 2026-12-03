@@ -1,7 +1,13 @@
 .git
 .github
-Data
-tests
+Data/
+tests/
 *.parquet
 predicciones_*.txt
-__pycache__
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+.env
+.env.*
