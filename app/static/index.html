@@ -45,9 +45,61 @@ button{grid-column:1/-1;padding:.7rem;font-size:1.05rem;background:#0b5cad;color
 <label>Psiquiatría<input type="number" name="psiquiatria_cancer" min="0" step="any" required></label>
 <label>Psicología<input type="number" name="psicologia_cancer" min="0" step="any" required></label>
 <label>Nutrición<input type="number" name="nutricion_cancer" min="0" step="any" required></label>
-<button type="submit">Predecir</button></form>
+<button type="button" id="cargar-ejemplo">
+  Cargar paciente de ejemplo
+</button>
+<button type="submit">Predecir</button>
+</form>
 <div id="res"></div>
 <script>
+  
+document.getElementById("cargar-ejemplo").addEventListener("click", () => {
+  const ejemplo = {
+    EDAD: 55,
+    ES_MUJER: 1,
+    CESION: 0,
+    CANCER_MAMA_FAMILIAR: 0,
+    CANCER_OTRO_SITIO: 0,
+    CANCER_OTRO_SITIO_FAMILIAR: 0,
+    CEREBRAL_FAMILIAR: 0,
+    RIESGOS: 0,
+    PESO: 65,
+    TALLA: 156,
+    TSISTOLICA: 120,
+    TDIASTOLICA: 74,
+    mes_1: 500000,
+    mes_2: 0,
+    mes_3: 0,
+    mes_4: 0,
+    mes_5: 0,
+    mes_6: 0,
+    IV_NIVEL: 0,
+    HOSPI_NO_QUIRURGICA: 0,
+    URGENCIAS: 0,
+    HOSPITALIZACION: 0,
+    CITA_ONCOLOGICA: 0,
+    Biopsias_cancer: 0,
+    radioterapias_cancer: 0,
+    quimioterapias__cancer: 0,
+    hormonoterapias__cancer: 0,
+    cuidado_palitiavo__cancer: 0,
+    inmunoterapias_cancer: 0,
+    Citas_oncologicas_cancer: 0,
+    psiquiatria_cancer: 0,
+    psicologia_cancer: 0,
+    nutricion_cancer: 0
+  };
+
+  const formulario = document.getElementById("f");
+
+  for (const [nombre, valor] of Object.entries(ejemplo)) {
+    const campo = formulario.elements.namedItem(nombre);
+    if (campo) {
+      campo.value = valor;
+    }
+  }
+});
+
 document.getElementById("f").addEventListener("submit", async (e) => {
   e.preventDefault();
   const body = {};
@@ -59,7 +111,7 @@ document.getElementById("f").addEventListener("submit", async (e) => {
     const d = await r.json();
     if (!r.ok) { box.textContent = "Error: " + JSON.stringify(d.detail); return; }
     box.className = d.prediccion ? "alto" : "bajo";
-    box.innerHTML = "<b>" + d.riesgo + "</b><br>Probabilidad: " + (d.probabilidad * 100).toFixed(1) +
+    box.innerHTML = "<b>" + d.riesgo + "</b><br>Probabilidad: " + (d.probabilidad_complicacion * 100).toFixed(1) +
       "%<br>Umbral: " + d.umbral + " &middot; Predicción: " + d.prediccion + " &middot; Ambiente: " + d.ambiente;
   } catch (err) { box.textContent = "No se pudo conectar con la API."; }
 });
