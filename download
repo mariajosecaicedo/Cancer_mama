@@ -1,0 +1,5 @@
+*.onnx
+*.parquet
+predicciones_*.txt
+__pycache__/
+.env
