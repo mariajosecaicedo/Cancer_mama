@@ -174,21 +174,8 @@ jobs:
             echo "Despliegue omitido hasta confirmar acceso publico."
           fi
 
-      # 10. Configurar acceso al registro publico
-      - name: Configurar GHCR en Azure
-        if: ${{ vars.GHCR_PUBLIC_READY == 'true' }}
-        run: |
-          az extension add \
-            --name containerapp \
-            --upgrade \
-            --yes
-
-          az containerapp registry set \
-            --name "${{ steps.target.outputs.app_name }}" \
-            --resource-group "$RESOURCE_GROUP" \
-            --server ghcr.io
-
-      # 11. Obtener Client ID de la identidad de la app
+      
+      # 10. Obtener Client ID de la identidad de la app
       - name: Obtener identidad administrada
         if: ${{ vars.GHCR_PUBLIC_READY == 'true' }}
         id: identity
@@ -208,7 +195,7 @@ jobs:
 
           echo "client_id=$CLIENT_ID" >> "$GITHUB_OUTPUT"
 
-      # 12. Configurar puerto de FastAPI
+      # 11. Configurar puerto de FastAPI
       - name: Configurar puerto HTTP
         if: ${{ vars.GHCR_PUBLIC_READY == 'true' }}
         run: |
@@ -217,7 +204,7 @@ jobs:
             --resource-group "$RESOURCE_GROUP" \
             --target-port 8000
 
-      # 13. Desplegar imagen y configurar entorno
+      # 12. Desplegar imagen y configurar entorno
       - name: Desplegar en Azure Container Apps
         if: ${{ vars.GHCR_PUBLIC_READY == 'true' }}
         run: |
