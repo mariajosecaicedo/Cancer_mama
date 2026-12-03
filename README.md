@@ -111,4 +111,6 @@ La aplicación estará desarrollada con FastAPI y ofrecerá:
 
 Cada predicción deberá generar una nueva línea en el archivo TXT del entorno correspondiente mediante Azure Append Blob.
 
+**Estado del despliegue:** Validación inicial del entorno DEV.
+
 
