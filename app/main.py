@@ -187,7 +187,7 @@ def registrar(res: dict) -> None:
 
             # El Append Blob se crea al recibir la primera predicción.
             try:
-                blob.create_append_blob()
+                blob.create_append_blob(if_none_match="*")
             except ResourceExistsError:
                 pass
 
