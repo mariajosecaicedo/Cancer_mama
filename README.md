@@ -16,6 +16,8 @@ El objetivo del proyecto es automatizar las pruebas, la construcción y el despl
 
 ![Arquitectura CI/CD](docs/images/Arquitectura.png)
 
+El pipeline se ejecuta automáticamente ante cambios en las ramas dev o prod. Tras superar las pruebas, construye y publica la imagen Docker y actualiza únicamente el entorno correspondiente a la rama modificada.
+
 **Flujo de predicción**
 
 ![Flujo de inferencia](docs/images/Flujo%20predic.png)
