@@ -1,0 +1,19 @@
+# Modelos y datos generados
+*.onnx
+*.parquet
+
+# Registros locales
+predicciones_*.txt
+
+# Archivos temporales de Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Entornos virtuales
+.venv/
+venv/
+
+# Configuraciones locales y secretos
+.env
+.env.*
