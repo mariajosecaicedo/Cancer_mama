@@ -54,6 +54,7 @@ La aplicación registrará las predicciones en dos archivos independientes:
 - `mlops-predictions/predicciones_dev.txt`
 - `mlops-predictions/predicciones_prod.txt`
 
+
 ## 4. Pipeline CI/CD
 
 El workflow `.github/workflows/cicd.yml` se activa automáticamente mediante un push a las ramas `dev` o `prod`.
@@ -78,16 +79,24 @@ Umbral de clasificación: **0,35**.
 
 Los criterios mínimos son valores técnicos definidos para el ejercicio de CI/CD, no umbrales de validación clínica.
 
-**Etapa Build/Promote — Preparada, pendiente de validación**
+**Etapa Build/Promote — Implementada y validada**
 
-Una vez superadas las pruebas, el pipeline deberá:
+Una vez superadas las pruebas, el pipeline ejecuta automáticamente los siguientes pasos:
 
-1. Descargar el ONNX desde Azure.
-2. Construir la imagen Docker con FastAPI y el modelo.
-3. Publicar la imagen en GHCR.
-4. Actualizar la Container App correspondiente a la rama:
+1. Descarga el modelo ONNX desde Azure Blob Storage.
+2. Construye una imagen Docker que contiene FastAPI, la interfaz HTML y el modelo ONNX.
+3. Publica la imagen en GitHub Container Registry (GHCR), identificándola con el SHA del commit.
+4. Identifica la rama que activó el pipeline y selecciona el ambiente correspondiente:
    - `dev` → `ca-cancer-dev`
    - `prod` → `ca-cancer-prod`
+5. Actualiza automáticamente la imagen Docker y la configuración de la aplicación en Azure Container Apps.
+
+El despliegue se realiza únicamente cuando las pruebas automatizadas finalizan correctamente.
+
+Los ambientes DEV y PROD utilizan el mismo workflow de GitHub Actions, pero cuentan con endpoints y archivos de predicciones independientes.
+
+**Estado:** Construcción, publicación y despliegue automático validados en DEV y PROD.
+
 
 ## 5. Seguridad y autenticación
 
@@ -98,19 +107,56 @@ Una vez superadas las pruebas, el pipeline deberá:
 
 No se almacenan claves de acceso de Azure en el código fuente.
 
-## 6. Aplicación de inferencia
+6. Aplicación de inferencia
 
-**Pendiente de integración y validación.**
+La aplicación fue desarrollada con FastAPI y cuenta con una interfaz HTML que permite ingresar las 33 variables requeridas por el modelo ONNX.
 
-La aplicación estará desarrollada con FastAPI y ofrecerá:
+La solución dispone de los siguientes endpoints:
 
-- `GET /`: formulario HTML para ingresar las 33 variables.
-- `POST /predict`: cálculo de probabilidad y clasificación.
-- `GET /health`: verificación del estado de la API y del modelo.
-- `GET /docs`: documentación interactiva mediante Swagger UI.
+GET /: presenta el formulario HTML para ingresar los datos de una paciente.
 
-Cada predicción deberá generar una nueva línea en el archivo TXT del entorno correspondiente mediante Azure Append Blob.
+POST /predict: ejecuta la inferencia del modelo ONNX y devuelve la probabilidad de complicaciones, la clasificación binaria, el umbral utilizado y el ambiente de ejecución.
 
-**Estado del despliegue:** Validación inicial del entorno DEV.
+GET /health: comprueba la disponibilidad de la API y la carga del modelo.
+
+GET /docs: permite consultar y probar la API mediante Swagger UI.
+
+La aplicación utiliza un umbral de clasificación de 0,35. Este resultado corresponde a una demostración académica y no debe interpretarse como una evaluación clínica.
+
+Registro de predicciones
+
+Cada solicitud de predicción se registra automáticamente en Azure Blob Storage mediante un archivo de tipo Append Blob.
+
+Los archivos utilizados son:
+
+DEV: mlops-predictions/predicciones_dev.txt
+
+PROD: mlops-predictions/predicciones_prod.txt
+
+Cada registro contiene la fecha y hora, el ambiente, la probabilidad de complicación, la predicción binaria y el umbral utilizado.
+
+El mecanismo Append Blob permite incorporar cada nueva predicción como una línea adicional sin sobrescribir los registros anteriores. El acceso al almacenamiento se realiza mediante identidades administradas de Azure.
+
+Estado: Aplicación desplegada y validada en ambos ambientes, DEV y PROD.
+
+## 7. Validación de la solución
+
+Se realizaron pruebas funcionales del sistema de CI/CD y de la aplicación desplegada en Azure.
+
+Las validaciones incluyeron:
+
+- Ejecución automática de GitHub Actions ante cambios en las ramas `dev` y `prod`.
+- Ejecución exitosa de las etapas Test y Build/Promote.
+- Descarga del modelo ONNX y de los datos de prueba desde Azure Blob Storage.
+- Validación de inferencia y de métricas de desempeño del modelo.
+- Construcción y publicación de imágenes Docker en GHCR.
+- Actualización automática de los endpoints en Azure Container Apps.
+- Ejecución de predicciones desde la interfaz HTML.
+- Almacenamiento de predicciones en archivos TXT independientes para cada ambiente.
+- Verificación de que los nuevos registros se agregan sin sobrescribir los anteriores.
+
+La solución implementa un flujo automatizado de validación, empaquetado y despliegue de modelos ONNX, con separación entre los ambientes de desarrollo y producción.
+
+**Repositorio:** https://github.com/mariajosecaicedo/Cancer_mama
 
 
