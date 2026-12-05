@@ -157,6 +157,8 @@ Las validaciones incluyeron:
 
 La solución implementa un flujo automatizado de validación, empaquetado y despliegue de modelos ONNX, con separación entre los ambientes de desarrollo y producción.
 
+..
+
 **Repositorio:** https://github.com/mariajosecaicedo/Cancer_mama
 
 
